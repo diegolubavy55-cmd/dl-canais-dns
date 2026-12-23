@@ -1,0 +1,30 @@
+name: Sincronizar DNS
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copiar lista do painel
+        run: |
+          curl -sS "https://textdb.online/dlcanais-dns-2026" -o nova.txt
+          if grep -qE "[a-zA-Z0-9]\.[a-zA-Z]" nova.txt; then
+            cp nova.txt servidores.txt
+          else
+            echo "Lista vazia ou inválida; nada foi alterado."
+          fi
+      - name: Salvar no repositório
+        run: |
+          git config user.name "painel-dns"
+          git config user.email "painel@local"
+          git add servidores.txt
+          git diff --staged --quiet || git commit -m "Lista de DNS do painel"
+          git push
